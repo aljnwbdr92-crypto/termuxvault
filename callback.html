@@ -1,1 +1,24 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Authorization - TermuxVaultAnalytics</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:40px auto;padding:20px;line-height:1.7;color:#111}h1{color:#0b1220}.ok{color:#087f23}.err{color:#b00020}code{background:#f2f2f2;padding:2px 6px;border-radius:4px}</style></head><body><h1>TermuxVaultAnalytics</h1><p id="msg">Processing TikTok authorization...</p><p><a href="./">Home</a> | <a href="terms.html">Terms of Service</a> | <a href="privacy.html">Privacy Policy</a></p><script>(function(){"use strict";var p=new URLSearchParams(window.location.search);var code=p.get("code");var state=p.get("state");var error=p.get("error");var errorDescription=p.get("error_description");var msg=document.getElementById("msg");try{if(error){msg.className="err";msg.textContent="Authorization was not completed: "+error+(errorDescription?" - "+errorDescription:"");return;}if(code){msg.className="ok";msg.innerHTML="TikTok authorization received successfully. You may now return to TermuxVaultAnalytics.";if(window.history&&window.history.replaceState){window.history.replaceState({},document.title,window.location.pathname);}return;}msg.textContent="No authorization code was received. Please start the TikTok login again from TermuxVaultAnalytics.";}catch(e){msg.className="err";msg.textContent="Unable to process the authorization response.";}})();</script></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signing in — TermuxVaultAnalytics</title><style>body{font-family:system-ui;background:#07131c;color:#e8f4f2;text-align:center;padding:60px 20px}a{color:#2ee6c8}</style></head>
+<body><h1>Completing TikTok sign-in…</h1><p id="s">Verifying authorization code.</p>
+<script src="config.js"></script><script>
+(async()=>{
+ const C=window.TVA_CONFIG,q=new URLSearchParams(location.search);
+ const code=q.get('code'),state=q.get('state'),s=document.getElementById('s');
+ if(q.get('error')){s.textContent='TikTok sign-in was cancelled or denied.';return}
+ if(!code){s.textContent='No authorization code received.';return}
+ if(state!==sessionStorage.getItem('tva_state')){s.textContent='Security check failed: state mismatch. Please sign in again.';return}
+ if(!C.API_BASE){s.innerHTML='Authorization code received successfully, but the secure backend is not configured yet (API_BASE is empty in config.js).<br><br><a href="index.html">Back to dashboard</a>';return}
+ try{
+  s.textContent='Exchanging code for access token securely…';
+  let r=await fetch(C.API_BASE+'/api/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,redirect_uri:C.REDIRECT_URI})});
+  let t=await r.json(); if(!r.ok||!t.access_token)throw new Error(t.error_description||'Token exchange failed');
+  s.textContent='Loading your profile, statistics and videos…';
+  const h={Authorization:'Bearer '+t.access_token};
+  let ur=await fetch(C.API_BASE+'/api/user',{headers:h}); let uj=await ur.json();
+  let vr=await fetch(C.API_BASE+'/api/videos',{headers:h}); let vj=await vr.json();
+  sessionStorage.setItem('tva_data',JSON.stringify({user:uj.data?.user||{},videos:vj.data?.videos||[]}));
+  location.href='index.html#dashboard';
+ }catch(err){s.textContent='Sign-in failed: '+err.message}
+})();
+</script></body></html>

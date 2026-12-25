@@ -1,1 +1,73 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TermuxVaultAnalytics</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:40px auto;padding:20px;line-height:1.7;color:#111}h1{color:#0b1220}</style></head><body><h1>TermuxVaultAnalytics</h1><p><strong>TermuxVaultAnalytics</strong> &middot; Last updated: December 25, 2026</p><p>Secure analytics dashboard to view your TikTok account and video performance insights in one place.</p><p><a href="terms.html">Terms of Service</a> | <a href="privacy.html">Privacy Policy</a></p></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TermuxVaultAnalytics — TikTok Analytics Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#07131c;color:#e8f4f2}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 5%;background:#0a1e2b;border-bottom:1px solid #17384a}
+.logo{font-weight:800;font-size:20px}.logo span{color:#2ee6c8}
+main{max-width:1050px;margin:auto;padding:36px 5%}
+.hero{text-align:center;padding:34px 0}.hero h1{font-size:40px;margin:8px}.hero p{color:#a9c6c2;font-size:18px}
+.btn{background:#fe2c55;color:#fff;border:0;padding:15px 28px;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer}
+.btn2{background:#123246;color:#fff;border:1px solid #2ee6c8;padding:11px 18px;border-radius:9px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:24px 0}
+.card{background:#0d2434;border:1px solid #1b4258;border-radius:14px;padding:20px}.card h3{color:#2ee6c8;margin-top:0}
+.num{font-size:32px;font-weight:800}.muted{color:#9dbcb8}
+#dashboard{display:none}.profile{display:flex;gap:16px;align-items:center}.profile img{width:74px;height:74px;border-radius:50%}
+table{width:100%;border-collapse:collapse}td,th{padding:11px;border-bottom:1px solid #1b4258;text-align:left}
+footer{text-align:center;padding:28px;color:#8fb0aa}footer a{color:#2ee6c8}
+.err{color:#ffb3c0}
+</style></head><body>
+<header><div class="logo">Termux<span>Vault</span>Analytics</div><button class="btn2" id="logout" style="display:none">Log out</button></header>
+<main>
+<section class="hero" id="landing">
+<h1>Your TikTok performance, in one dashboard</h1>
+<p>Sign in securely with TikTok to view your profile, follower statistics, and video performance. Read-only access. We never post, edit, or delete your content.</p>
+<button class="btn" id="login">Log in with TikTok</button>
+<p class="muted">Requested permissions: basic profile, profile details, account statistics, and your video list.</p>
+<p class="err" id="msg"></p>
+</section>
+<div class="grid">
+<div class="card"><h3>Profile</h3><p class="muted">Display name, avatar, bio and verification status from user.info.basic and user.info.profile.</p></div>
+<div class="card"><h3>Account statistics</h3><p class="muted">Followers, following, total likes and video count from user.info.stats.</p></div>
+<div class="card"><h3>Video performance</h3><p class="muted">Views, likes, comments and shares for your videos from video.list.</p></div>
+</div>
+<section id="dashboard">
+<div class="card profile"><img id="avatar" alt=""><div><h2 id="name"></h2><p class="muted" id="bio"></p></div></div>
+<div class="grid">
+<div class="card"><div class="muted">Followers</div><div class="num" id="followers">-</div></div>
+<div class="card"><div class="muted">Following</div><div class="num" id="following">-</div></div>
+<div class="card"><div class="muted">Total likes</div><div class="num" id="likes">-</div></div>
+<div class="card"><div class="muted">Videos</div><div class="num" id="vcount">-</div></div>
+</div>
+<div class="card"><h3>Your videos</h3><table><thead><tr><th>Title</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th></tr></thead><tbody id="videos"></tbody></table></div>
+</section>
+</main>
+<footer><a href="terms.html">Terms of Service</a> · <a href="privacy.html">Privacy Policy</a><p>TermuxVaultAnalytics is not affiliated with TikTok.</p></footer>
+<script src="config.js"></script>
+<script>
+const C=window.TVA_CONFIG;
+document.getElementById('login').onclick=()=>{
+ const state=Math.random().toString(36).slice(2)+Date.now();
+ sessionStorage.setItem('tva_state',state);
+ const u=new URL('https://www.tiktok.com/v2/auth/authorize/');
+ u.searchParams.set('client_key',C.CLIENT_KEY);
+ u.searchParams.set('scope',C.SCOPES);
+ u.searchParams.set('response_type','code');
+ u.searchParams.set('redirect_uri',C.REDIRECT_URI);
+ u.searchParams.set('state',state);
+ location.href=u.toString();
+};
+const raw=sessionStorage.getItem('tva_data');
+if(raw){
+ const d=JSON.parse(raw),u=d.user||{};
+ document.getElementById('landing').style.display='none';
+ document.getElementById('dashboard').style.display='block';
+ document.getElementById('logout').style.display='block';
+ avatar.src=u.avatar_url||'';name.textContent=u.display_name||'TikTok user';bio.textContent=u.bio_description||'';
+ followers.textContent=(u.follower_count??'-').toLocaleString?.()??u.follower_count;
+ following.textContent=u.following_count??'-';likes.textContent=u.likes_count??'-';vcount.textContent=u.video_count??'-';
+ videos.innerHTML=(d.videos||[]).map(v=>`<tr><td>${v.title||v.video_description||'Untitled'}</td><td>${v.view_count??0}</td><td>${v.like_count??0}</td><td>${v.comment_count??0}</td><td>${v.share_count??0}</td></tr>`).join('')||'<tr><td colspan="5">No videos returned.</td></tr>';
+}
+logout.onclick=()=>{sessionStorage.clear();location.reload()};
+const e=new URLSearchParams(location.search).get('error');
+if(e)msg.textContent=e;
+</script></body></html>
